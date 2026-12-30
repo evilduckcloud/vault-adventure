@@ -11,7 +11,7 @@
 (()=>{'use strict';
 const c=document.getElementById('game'),g=c.getContext('2d');g.imageSmoothingEnabled=false;const W=960,H=600,T=32;
 const ui={hp:document.getElementById('health'),foes:document.getElementById('foes'),room:document.getElementById('room'),gear:document.getElementById('gear'),loot:document.getElementById('loot'),overlay:document.getElementById('overlay'),title:document.getElementById('endtitle'),end:document.getElementById('endtext')};
-const keys={},mouse={x:650,y:300};let p,foes,walls,loot,room,cleared,dead,attackCd,dodge,anim,clock,last=0,weapon;
+const playerAtlas=new Image();playerAtlas.src='assets/player-walk.svg';const keys={},mouse={x:650,y:300};let p,foes,walls,loot,room,cleared,dead,attackCd,dodge,anim,clock,last=0,weapon;
 const names=['Crypt Entry','Burial Hall','Sunken Reliquary','The Ossuary','The Deep Vault'];
 const say=s=>ui.loot.innerHTML='Exploration log: <strong>'+s+'</strong>';
 const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
@@ -36,11 +36,12 @@ for(const b of walls){g.fillStyle='#171b1b';g.fillRect(b.x,b.y,b.w,b.h);g.fillSt
 for(let i=0;i<4;i++){let x=85+(i%2)*790,y=75+Math.floor(i/2)*450;g.fillStyle='#70452b';g.fillRect(x-3,y,6,13);g.fillStyle='#ffb94f';g.fillRect(x-5,y-8,10,10);g.fillStyle='#fff0b4';g.fillRect(x-1,y-6,2,5)}
 for(const l of loot){g.fillStyle='#e6c46c';g.fillRect(l.x-7,l.y-7,14,14);g.fillStyle='#fff2b5';g.fillRect(l.x-3,l.y-3,6,6)}
 for(const e of foes){g.fillStyle='#111';g.fillRect(e.x-13,e.y+8,26,6);g.fillStyle=e.hit>0?'#fff':['#a9a99a','#89749a','#708a70'][e.kind];g.fillRect(e.x-10,e.y-11,20,20);g.fillStyle='#d9d1b6';g.fillRect(e.x-7,e.y-18,14,9);g.fillStyle='#d94d42';g.fillRect(e.x-5,e.y-15,3,3);g.fillRect(e.x+3,e.y-15,3,3);g.fillStyle='#17191a';g.fillRect(e.x-14,e.y-25,28,4);g.fillStyle='#bb5650';g.fillRect(e.x-14,e.y-25,28*Math.max(0,e.hp/e.max),4)}
-// Eight-way facing and procedural walk/attack/dodge frames: separate legs, torso, head and weapon.
-let moving=p.move>0.1,step=moving?Math.sin(anim*13)*4:Math.sin(clock*2)*.7,dir=Math.round((p.face+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8;
-g.save();g.translate(p.x,p.y);if(p.inv>0)g.globalAlpha=.6+.4*Math.sin(clock*35);g.fillStyle='#111';g.fillRect(-14,10,28,7);
-if(dodge>0){g.rotate(p.face);g.fillStyle='#6e4146';g.fillRect(-15,-8,30,16);g.fillStyle='#b77950';g.fillRect(8,-7,12,12)}else{
-g.fillStyle='#342b2c';g.fillRect(-9,-1+step,7,13);g.fillRect(3,-1-step,7,13);g.fillStyle='#6e4146';g.fillRect(-11,-14,22,19);g.fillStyle='#b77950';g.fillRect(-8,-24,16,12);g.fillStyle='#29252a';g.fillRect(-10,-27,20,7);g.fillStyle='#e4c5a2';g.fillRect(-5,-20,3,2);g.fillRect(3,-20,3,2);g.save();g.rotate(p.face);g.fillStyle='#b8bec8';g.fillRect(9,-3,25,4);g.fillStyle='#65472f';g.fillRect(7,-5,6,8);g.restore()}
+// Draw the real 8-direction sprite atlas (8 columns x 4 walk frames).
+let dir=Math.round((p.face+Math.PI)/(Math.PI/4))%8;
+let frame=p.move>0.1?1+(Math.floor(anim*9)%3):0;
+g.save();if(p.inv>0)g.globalAlpha=.6+.4*Math.sin(clock*35);
+if(dodge>0){g.translate(p.x,p.y);g.rotate(p.face);g.drawImage(playerAtlas,dir*48,Math.max(1,frame)*64,48,64,-32,-32,64,64)}
+else g.drawImage(playerAtlas,dir*48,frame*64,48,64,p.x-24,p.y-32,48,64);
 g.restore();if(attackCd>.17){g.strokeStyle='#f4df9c';g.lineWidth=4;g.beginPath();g.arc(p.x,p.y,50,p.face-.75,p.face+.75);g.stroke()}
 if(cleared){g.fillStyle='#39245d';g.beginPath();g.arc(W-72,H/2,30,0,Math.PI*2);g.fill();g.strokeStyle='#c49aff';g.lineWidth=5;g.beginPath();g.arc(W-72,H/2,22,0,Math.PI*2);g.stroke();g.fillStyle='#fff';g.font='12px monospace';g.fillText('EXIT',W-88,H/2+49)}
 }
