@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vault Adventure — Prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11131a;color:#eee;font:14px system-ui,Segoe UI,sans-serif;display:flex;justify-content:center;min-height:100vh}main{width:min(1120px,100%);padding:18px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}h1{font-size:20px;letter-spacing:.1em;margin:0}.muted{color:#aeb6c7;font-size:12px}.hud{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#202532;border:1px solid #394153;padding:7px 10px;border-radius:8px}.stage{position:relative}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#252a27;border:2px solid #505969;border-radius:9px;box-shadow:0 16px 50px #0008}#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#080a0dcc;text-align:center;border-radius:9px}#overlay>div{padding:24px}.bottom{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;color:#bbc2cf;font-size:12px}.key{background:#30394a;padding:2px 6px;border-radius:4px;color:#fff}button{background:#6849a5;border:0;color:white;border-radius:7px;padding:8px 12px;font-weight:700;cursor:pointer}button:hover{background:#805fc0}
+</style></head><body><main>
+<div class="head"><div><h1>VAULT ADVENTURE</h1><div class="muted">BROWSER PROTOTYPE · MILESTONE 02 · FORGOTTEN CRYPT</div></div><div class="hud"><span class="pill" id="health">♥ 100</span><span class="pill" id="foes">Enemies 0</span><span class="pill" id="room">Crypt Entry</span><button id="restart">Restart</button></div></div>
+<div class="stage"><canvas id="game" width="960" height="600"></canvas><div id="overlay"><div><h2 id="endtitle">YOU HAVE FALLEN</h2><p id="endtext">Restart to try again.</p><button id="again">Play again</button></div></div></div>
+<div class="bottom"><span><span class="key">WASD</span> move · <span class="key">Mouse</span> aim · <span class="key">Click</span>/<span class="key">Space</span> attack · <span class="key">Shift</span> dodge</span><span>Clear the crypt rooms, then step into the violet exit.</span></div>
+</main><script>
+(()=>{'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+const ui={health:document.getElementById('health'),foes:document.getElementById('foes'),room:document.getElementById('room'),overlay:document.getElementById('overlay'),endtitle:document.getElementById('endtitle'),endtext:document.getElementById('endtext')};
+const W=canvas.width,H=canvas.height,keys={},mouse={x:650,y:300};let p,foes,blocks,roomNo,attackCd,dodgeTime,dead,cleared,last=0,attackFlash=0;
+const rect=(x,y,w,h)=>({x,y,w,h});
+function reset(){p={x:120,y:300,hp:100,face:0,inv:0};roomNo=0;attackCd=0;dodgeTime=0;dead=false;cleared=false;ui.overlay.style.display='none';makeRoom();hud()}
+function makeRoom(){const layouts=[
+[rect(265,110,58,58),rect(265,432,58,58),rect(615,110,58,58),rect(615,432,58,58),rect(440,260,48,72)],
+[rect(175,145,82,38),rect(175,417,82,38),rect(705,145,82,38),rect(705,417,82,38),rect(440,100,45,105),rect(440,395,45,105)],
+[rect(240,115,65,65),rect(655,115,65,65),rect(240,420,65,65),rect(655,420,65,65)]
+];blocks=[rect(0,0,W,22),rect(0,H-22,W,22),rect(0,0,22,H),rect(W-22,0,22,H),...layouts[roomNo]];const n=roomNo===2?3:6;foes=[];for(let i=0;i<n;i++){let x=350+(i%3)*140+(Math.random()*25),y=165+Math.floor(i/3)*220+Math.random()*20;foes.push({x,y,hp:roomNo===2&&i===0?105:40,kind:i%3,r:11,hit:0,atk:0})}ui.room.textContent=['Crypt Entry','Burial Hall','Sunken Reliquary'][roomNo]}
+function collide(x,y,r){return blocks.some(b=>x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h)}
+function move(o,dx,dy){if(!collide(o.x+dx,o.y,o.r||11))o.x+=dx;if(!collide(o.x,o.y+dy,o.r||11))o.y+=dy;o.x=Math.max(34,Math.min(W-34,o.x));o.y=Math.max(34,Math.min(H-34,o.y))}
+function hud(){ui.health.textContent='♥ '+Math.max(0,Math.ceil(p.hp));ui.foes.textContent='Enemies '+foes.length}
+function swing(){if(dead||attackCd>0)return;attackCd=.32;let hit=false;for(const e of foes){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(a-p.face),Math.cos(a-p.face));if(d<72&&Math.abs(diff)<.95){e.hp-=38;e.hit=.13;hit=true}}foes=foes.filter(e=>e.hp>0);if(hit)attackFlash=.1;hud();if(!foes.length)cleared=true}
+function finish(){dead=true;ui.endtitle.textContent='YOU HAVE FALLEN';ui.endtext.textContent='Your expedition ends here. Restart to try again.';ui.overlay.style.display='flex'}
+function draw(){ctx.fillStyle='#282c29';ctx.fillRect(0,0,W,H);for(let y=22;y<H-22;y+=32)for(let x=22;x<W-22;x+=32){ctx.fillStyle=((x*3+y*7)%5<2)?'#303431':'#2b302d';ctx.fillRect(x,y,31,31);if((x+y)%9===0){ctx.fillStyle='#3c3b34';ctx.fillRect(x+7,y+9,4,2)}}
+for(const b of blocks){ctx.fillStyle='#171b1b';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#625d50';ctx.fillRect(b.x,b.y,b.w,5);ctx.fillStyle='#3a3d39';ctx.fillRect(b.x+4,b.y+7,b.w-8,b.h-11)}
+for(const [x,y] of [[90,90],[850,90],[90,510],[850,510]]){ctx.fillStyle='#70452b';ctx.fillRect(x-3,y,6,12);ctx.fillStyle='#ffb94f';ctx.fillRect(x-4,y-7,8,8);ctx.fillStyle='#fff0b4';ctx.fillRect(x-1,y-5,2,4)}
+for(const e of foes){ctx.fillStyle='#121313';ctx.fillRect(e.x-13,e.y+7,26,7);ctx.fillStyle=e.hit>0?'#fff':['#a9a99a','#89749a','#708a70'][e.kind];ctx.fillRect(e.x-10,e.y-10,20,19);ctx.fillStyle='#d9d1b6';ctx.fillRect(e.x-7,e.y-17,14,9);ctx.fillStyle='#d94d42';ctx.fillRect(e.x-5,e.y-14,3,3);ctx.fillRect(e.x+3,e.y-14,3,3);ctx.fillStyle='#17191a';ctx.fillRect(e.x-14,e.y-24,28,4);ctx.fillStyle='#bb5650';ctx.fillRect(e.x-14,e.y-24,28*Math.max(0,e.hp)/(e.hp>80?105:40),4)}
+// Stylised adventurer placeholder: stable silhouette while bespoke multi-frame sprite atlas is prepared.
+ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='#111';ctx.fillRect(-14,9,28,7);ctx.fillStyle=p.inv>0?'#fff':'#6e4146';ctx.fillRect(-11,-12,22,23);ctx.fillStyle='#b77950';ctx.fillRect(-8,-21,16,11);ctx.fillStyle='#29252a';ctx.fillRect(-10,-25,20,7);ctx.fillStyle='#e4c5a2';ctx.fillRect(-5,-17,3,2);ctx.fillRect(3,-17,3,2);ctx.restore();
+if(attackCd>.15){ctx.strokeStyle='#f4df9c';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,48,p.face-.7,p.face+.7);ctx.stroke()}
+if(cleared){ctx.fillStyle='#39245d';ctx.beginPath();ctx.arc(W-76,H/2,29,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c49aff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(W-76,H/2,21,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff';ctx.font='12px monospace';ctx.fillText('EXIT',W-91,H/2+48)}
+}
+function update(dt){if(dead)return;attackCd=Math.max(0,attackCd-dt);dodgeTime=Math.max(0,dodgeTime-dt);attackFlash=Math.max(0,attackFlash-dt);p.inv=Math.max(0,p.inv-dt);let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),len=Math.hypot(dx,dy)||1;move(p,dx/len*(dodgeTime?350:175)*dt,dy/len*(dodgeTime?350:175)*dt);p.face=Math.atan2(mouse.y-p.y,mouse.x-p.x);
+for(const e of foes){e.hit=Math.max(0,e.hit-dt);const x=p.x-e.x,y=p.y-e.y,d=Math.hypot(x,y)||1;if(d>24)move(e,x/d*65*dt,y/d*65*dt);else if(p.inv<=0){p.hp-=18*dt;if(p.hp<=0){p.hp=0;finish()}}}
+if(cleared&&p.x>W-125&&p.y>240&&p.y<360){roomNo=(roomNo+1)%3;p.x=90;p.y=300;cleared=false;makeRoom()}hud()}
+function loop(t){const dt=Math.min(.035,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();swing()}if(e.key==='Shift'&&!dodgeTime){dodgeTime=.18;p.inv=.38}});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height});canvas.addEventListener('mousedown',swing);
+document.getElementById('restart').onclick=reset;document.getElementById('again').onclick=reset;reset();requestAnimationFrame(loop);
+})();
+</script></body></html>
